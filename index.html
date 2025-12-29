@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🚗 Smart Car Seat Finder</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body{
+      background:linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+      font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;
+      min-height:100vh;
+      padding:20px;
+      display:flex;
+      align-items:flex-start;
+      gap:20px;
+    }
+
+    .main-wrapper{display:flex;width:100%;gap:20px;align-items:flex-start;}
+
+    /* Form card */
+    .container{
+      width:500px;
+      background:#ffffff;
+      padding:30px;
+      border-radius:18px;
+      box-shadow:0 14px 40px rgba(0,0,0,0.35);
+      transition:all .45s ease;
+    }
+    .container.results-active{
+      width:390px;
+      max-height:90vh;
+      overflow-y:auto;
+    }
+
+    /* Right card */
+    .top-view-container{
+      flex:1;
+      background:#f3f5fb;
+      border-radius:18px;
+      padding:28px;
+      box-shadow:0 14px 40px rgba(0,0,0,0.35);
+      display:none;
+      min-height:90vh;
+      flex-direction:column;
+      align-items:center;
+      justify-content:center;
+    }
+    .top-view-container.active{display:flex;}
+
+    h1{text-align:center;color:#203a43;margin-bottom:6px;font-size:28px;}
+    .subtitle{text-align:center;font-size:14px;color:#6b7280;margin-bottom:24px;}
+
+    .form-group{margin-bottom:18px;}
+    label{font-weight:600;display:block;margin-bottom:8px;color:#111827;font-size:14px;letter-spacing:.4px;}
+
+    input,select{
+      width:100%;padding:11px 13px;
+      border-radius:10px;border:2px solid #e5e7eb;
+      font-size:14px;background:#f9fafb;
+      transition:all .2s ease;
+    }
+    input:focus,select:focus{
+      outline:none;
+      border-color:#2563eb;
+      background:#ffffff;
+      box-shadow:0 0 0 3px rgba(37,99,235,.25);
+      transform:translateY(-1px);
+    }
+    input:hover,select:hover{border-color:#9ca3af;}
+
+
+.input-wrapper {
+  position: relative;
+}
+
+
+
+
+.input-wrapper {
+  position: relative;
+}
+
+.suggestions {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  width: 100%;
+  max-height: 220px;
+  overflow-y: auto;
+  background: #ffffff;
+  border-radius: 10px;
+  border: 1px solid #e5e7eb;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.25);
+  z-index: 9999;  /* higher than everything */
+  display: none;
+}
+
+
+
+    .suggestions div{
+      padding:9px 12px;
+      font-size:13px;
+      cursor:pointer;
+      border-bottom:1px solid #f3f4f6;
+    }
+    .suggestions div:last-child{border-bottom:none;}
+    .suggestions div:hover{background:#eff6ff;}
+
+    button{
+      width:100%;
+      margin-top:18px;
+      padding:13px;
+      border:none;
+      border-radius:999px;
+      background:linear-gradient(135deg,#2563eb,#1d4ed8);
+      color:#ffffff;
+      font-size:15px;
+      font-weight:600;
+      cursor:pointer;
+      box-shadow:0 10px 25px rgba(37,99,235,.45);
+      transition:all .2s ease;
+    }
+    button:hover{transform:translateY(-1px);box-shadow:0 12px 28px rgba(37,99,235,.55);}
+    button:active{transform:translateY(0);box-shadow:0 6px 16px rgba(37,99,235,.4);}
+    button.loading{pointer-events:none;opacity:.9;}
+    .spinner{
+      display:inline-block;width:16px;height:16px;
+      border-radius:999px;
+      border:2px solid rgba(255,255,255,.35);
+      border-top:2px solid #ffffff;
+      margin-right:8px;
+      animation:spin .7s linear infinite;
+    }
+    @keyframes spin{to{transform:rotate(360deg);}}
+
+    .result{
+      margin-top:20px;
+      padding:16px 18px;
+      border-radius:14px;
+      background:#eff6ff;
+      border-left:4px solid #2563eb;
+      font-size:14px;
+      color:#111827;
+    }
+    .result.hidden{display:none;}
+    .error{background:#fef2f2;border-left-color:#dc2626;color:#b91c1c;}
+    .success{background:#ecfdf5;border-left-color:#16a34a;color:#065f46;}
+
+    /* Seat layout */
+    .car-view{
+      margin-top:18px;
+      padding:22px 24px;
+      background:#ffffff;
+      border-radius:16px;
+      box-shadow:0 12px 30px rgba(15,23,42,.18);
+      border:1px solid rgba(148,163,184,.35);
+      opacity:1;
+    }
+    .car-title{text-align:center;font-size:13px;font-weight:600;color:#111827;margin-bottom:12px;text-transform:uppercase;letter-spacing:.12em;}
+    .car-layout{display:flex;flex-direction:column;align-items:center;gap:10px;}
+    .car-row{display:flex;gap:10px;justify-content:center;}
+
+    .car-seat{
+      width:54px;height:54px;
+      border-radius:14px;
+      background:#f4f6fb;
+      border:1px solid #d1d5db;
+      display:flex;align-items:center;justify-content:center;
+      font-size:10px;font-weight:600;color:#111827;
+      letter-spacing:.05em;
+      text-transform:uppercase;
+      transition:.18s ease;
+    }
+    .car-seat:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(15,23,42,.15);}
+    .driver-seat{background:#fff7d6;border-color:#facc15;}
+    .best-seat{
+      background:#e6f7ec;
+      border-color:#22c55e;
+      box-shadow:0 0 0 2px rgba(34,197,94,.35);
+    }
+    .seat-label{font-size:10px;}
+
+    .legend{
+      margin-top:14px;
+      padding-top:10px;
+      border-top:1px dashed #e5e7eb;
+      display:flex;
+      justify-content:center;
+      gap:20px;
+      font-size:12px;
+      color:#4b5563;
+    }
+    .legend-item{display:flex;align-items:center;gap:8px;}
+    .legend-dot{
+      width:14px;height:14px;border-radius:999px;
+    }
+    .legend-driver{background:#fde68a;}
+    .legend-best{background:#bbf7d0;}
+
+    .best-info{
+      margin-top:14px;
+      padding:10px 12px;
+      border-radius:10px;
+      background:#f9fafb;
+      border:1px solid #e5e7eb;
+      font-size:12px;
+      color:#374151;
+    }
+
+    /* Right animation */
+    .top-view-canvas{
+      width:100%;
+      max-width:520px;
+      aspect-ratio:1;
+      background:#e5e7eb;
+      border-radius:18px;
+      box-shadow:0 10px 24px rgba(15,23,42,.3);
+    }
+
+    @keyframes laneScroll{
+      0%{transform:translateY(0);}
+      100%{transform:translateY(100px);}
+    }
+
+    /* Responsive */
+    @media(max-width:1024px){
+      body{flex-direction:column;}
+      .main-wrapper{flex-direction:column;}
+      .container,.top-view-container{width:100%;max-width:100%;}
+    }
+    @media(max-width:480px){
+      .container{padding:22px;}
+      h1{font-size:24px;}
+      .car-seat{width:48px;height:48px;font-size:9px;}
+      .top-view-canvas{max-width:320px;}
+    }
+  </style>
+</head>
+<body>
+<div class="main-wrapper">
+  <!-- LEFT: FORM -->
+  <div class="container">
+    <h1>🚗 Smart Car Seat Finder</h1>
+    <p class="subtitle">Pick the comfiest seat avoiding sunlight!</p>
+
+    <div class="form-group">
+      <label>📍 From Where?</label>
+      <div class="input-wrapper">
+        <input id="fromPlace" placeholder="Enter departure city..." oninput="suggest(this,'from')" autocomplete="off" />
+        <div id="from_suggestions" class="suggestions"></div>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>🎯 To Where?</label>
+      <div class="input-wrapper">
+        <input id="toPlace" placeholder="Enter destination city..." oninput="suggest(this,'to')" autocomplete="off" />
+        <div id="to_suggestions" class="suggestions"></div>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>📅 Start Date</label>
+      <input type="date" id="date" />
+    </div>
+
+    <div class="form-group">
+      <label>⏰ Start Time</label>
+      <input type="time" id="time" />
+    </div>
+
+    <div class="form-group">
+      <label>🚙 Car Capacity</label>
+      <select id="seats">
+        <option value="5">5 Seater</option>
+        <option value="7">7 Seater</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>☀️ Sun Preference</label>
+      <select id="pref">
+        <option value="avoid">Avoid Sunlight</option>
+        <option value="enjoy">Enjoy Sunlight</option>
+      </select>
+    </div>
+
+    <button id="findBtn" onclick="run()">Find Best Seat!</button>
+    <div id="result" class="result hidden"></div>
+    <div id="carView" class="car-view hidden"></div>
+  </div>
+
+  <!-- RIGHT: TOP VIEW ANIMATION -->
+  <div id="topViewContainer" class="top-view-container">
+    <h2 style="margin-bottom:16px;font-size:16px;color:#111827;">☀️ Top‑Down Car & Sun</h2>
+    <svg id="topViewSvg" class="top-view-canvas" viewBox="0 0 500 500">
+      <!-- Background road -->
+      <rect x="0" y="0" width="500" height="500" fill="#d4d4d8"/>
+
+      <!-- Moving vertical lanes -->
+      <g id="lanes" style="animation: laneScroll 1s linear infinite;">
+        <line x1="150" y1="-100" x2="150" y2="600" stroke="#f9fafb" stroke-width="3" stroke-dasharray="22 14"/>
+        <line x1="250" y1="-100" x2="250" y2="600" stroke="#f9fafb" stroke-width="3" stroke-dasharray="22 14"/>
+        <line x1="350" y1="-100" x2="350" y2="600" stroke="#f9fafb" stroke-width="3" stroke-dasharray="22 14"/>
+      </g>
+
+      <!-- Sun gradient -->
+      <defs>
+        <radialGradient id="sunGradient" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#fffb9a"/>
+          <stop offset="100%" stop-color="#ffc107" id="sunGlowStop"/>
+        </radialGradient>
+      </defs>
+
+      <!-- Sun group (positioned via JS) -->
+      <g id="sunGroup" transform="translate(450,80)">
+        <circle id="sunGlow" cx="0" cy="0" r="60" fill="url(#sunGradient)" opacity="0.5"/>
+        <circle cx="0" cy="0" r="40" fill="#ffeb3b"/>
+        <g id="sunRays">
+          <line x1="0" y1="0" x2="0" y2="-75" stroke="#FFD700" stroke-width="3" opacity="0.7"/>
+          <line x1="0" y1="0" x2="55" y2="-55" stroke="#FFD700" stroke-width="2" opacity="0.5"/>
+          <line x1="0" y1="0" x2="75" y2="0" stroke="#FFD700" stroke-width="2" opacity="0.5"/>
+          <line x1="0" y1="0" x2="55" y2="55" stroke="#FFD700" stroke-width="2" opacity="0.5"/>
+        </g>
+      </g>
+
+      <!-- Car shadow -->
+      <ellipse id="carShadow" cx="250" cy="265" rx="34" ry="50" fill="#000000" opacity="0.18"/>
+
+      <!-- Car fixed center (rotated via JS) -->
+      <g id="carGroup" transform="translate(250,250)">
+        <rect x="-30" y="-45" width="60" height="90" fill="#111827" rx="10"/>
+        <rect x="-22" y="-33" width="44" height="26" fill="#4b5563" rx="4"/>
+        <rect x="-22" y="12" width="44" height="26" fill="#4b5563" rx="4"/>
+        <circle cx="-26" cy="-30" r="7" fill="#020617"/>
+        <circle cx="26" cy="-30" r="7" fill="#020617"/>
+        <circle cx="-26" cy="30" r="7" fill="#020617"/>
+        <circle cx="26" cy="30" r="7" fill="#020617"/>
+        <!-- forward arrow -->
+        <polygon points="0,-52 -6,-40 6,-40" fill="#f97316"/>
+      </g>
+
+      <text id="directionText" x="250" y="480" text-anchor="middle"
+            font-size="14" font-weight="600" fill="#111827">
+        —
+      </text>
+    </svg>
+  </div>
+</div>
+
+<script>
+  let selected = { from: null, to: null };
+  let debounceTimer;
+
+  async function suggest(input, type){
+    clearTimeout(debounceTimer);
+    const query = input.value;
+    if(query.length < 3) return;
+
+    debounceTimer = setTimeout(async () => {
+      const box = document.getElementById(type + "_suggestions");
+      try{
+        const res = await fetch(
+          "https://nominatim.openstreetmap.org/search?format=json&limit=5&accept-language=en&q=" +
+          encodeURIComponent(query),
+          { headers:{ "User-Agent":"SeatFinderBlog/1.0" } }
+        );
+        const data = await res.json();
+        box.innerHTML = "";
+        if(data.length > 0){
+          box.style.display = "block";
+          data.forEach(place => {
+            const div = document.createElement("div");
+            div.innerText = place.display_name;
+            div.onclick = () => {
+              input.value = place.display_name;
+              selected[type] = { lat: parseFloat(place.lat), lon: parseFloat(place.lon) };
+              box.style.display = "none";
+            };
+            box.appendChild(div);
+          });
+        }
+      }catch(err){ console.error(err); }
+    }, 300);
+  }
+
+  function toRad(d){ return d * Math.PI / 180; }
+  function toDeg(r){ return (r * 180 / Math.PI + 360) % 360; }
+
+  function bearing(lat1, lon1, lat2, lon2){
+    const y = Math.sin(toRad(lon2-lon1)) * Math.cos(toRad(lat2));
+    const x = Math.cos(toRad(lat1)) * Math.sin(toRad(lat2)) -
+              Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.cos(toRad(lon2-lon1));
+    return toDeg(Math.atan2(y,x));
+  }
+
+  function sunAz(hour){
+    if(hour < 6)  return 90;   // early east
+    if(hour < 12) return 135;  // SE
+    if(hour < 16) return 225;  // SW
+    return 270;                // W
+  }
+
+  function getDirectionName(angle){
+    const dirs = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+    return dirs[Math.round(angle / 22.5) % 16];
+  }
+
+  function sunSide(car, sun){
+    const d = (sun - car + 360) % 360;
+    if(d < 45 || d > 315) return "FRONT";
+    if(d < 135) return "RIGHT";
+    if(d < 225) return "BACK";
+    return "LEFT";
+  }
+
+  async function avgTemp(){
+    // dummy value; plug real API if needed
+    return { avg: 27, hrs: 2, mins: 15 };
+  }
+
+  function humanSeatName(id){
+    const map = {
+      driver: "Driver seat",
+      passenger: "Front passenger seat",
+      back1: "Back left seat",
+      back2: "Back middle seat",
+      back3: "Back right seat",
+      middle1: "Middle left seat",
+      middle2: "Middle right seat"
+    };
+    return map[id] || id;
+  }
+
+  function chooseBestSeats(side, avoidSun, seats){
+    // returns array of seat ids like ["back3","passenger"]
+    const available = seats === "5"
+      ? ["passenger","back1","back2","back3"]
+      : ["passenger","middle1","middle2","back1","back2","back3"];
+
+    let best = [];
+    if(avoidSun){
+      if(side === "LEFT")       best = available.filter(s => s.endsWith("3"));   // right side
+      else if(side === "RIGHT") best = available.filter(s => s.endsWith("1"));   // left side
+      else if(side === "FRONT") best = available.filter(s => s.startsWith("back"));
+      else if(side === "BACK")  best = available.filter(s => s === "passenger" || s.startsWith("middle"));
+    }else{ // enjoy
+      if(side === "LEFT")       best = available.filter(s => s.endsWith("1"));
+      else if(side === "RIGHT") best = available.filter(s => s.endsWith("3"));
+      else if(side === "FRONT") best = available.filter(s => s === "passenger" || s.startsWith("middle"));
+      else if(side === "BACK")  best = available.filter(s => s.startsWith("back"));
+    }
+    return best.length ? best : available;
+  }
+
+  function carView(seats, bestSeatIds){
+    const container = document.createElement("div");
+    container.className = "car-layout";
+
+    const title = document.createElement("div");
+    title.className = "car-title";
+    title.innerText = seats === "5" ? "5‑Seater Layout" : "7‑Seater Layout";
+    container.appendChild(title);
+
+    let layout = [];
+    if(seats === "5"){
+      layout = [["passenger","driver"],["back1","back2","back3"]];
+    }else{
+      layout = [["passenger","driver"],["middle1","middle2"],["back1","back2","back3"]];
+    }
+
+    layout.forEach(row => {
+      const rowDiv = document.createElement("div");
+      rowDiv.className = "car-row";
+      row.forEach(seat => {
+        const div = document.createElement("div");
+        div.className = "car-seat";
+        if(seat === "driver") div.classList.add("driver-seat");
+        if(bestSeatIds.includes(seat)) div.classList.add("best-seat");
+        div.innerHTML = `<span class="seat-label">${seat}</span>`;
+        rowDiv.appendChild(div);
+      });
+      container.appendChild(rowDiv);
+    });
+
+    const legend = document.createElement("div");
+    legend.className = "legend";
+    legend.innerHTML = `
+      <div class="legend-item">
+        <span class="legend-dot legend-driver"></span>
+        <span>Driver</span>
+      </div>
+      <div class="legend-item">
+        <span class="legend-dot legend-best"></span>
+        <span>Best seat</span>
+      </div>`;
+    container.appendChild(legend);
+
+    return container.innerHTML;
+  }
+
+  async function run(){
+    const resultBox = document.getElementById("result");
+    const carBox   = document.getElementById("carView");
+    const findBtn  = document.getElementById("findBtn");
+    const container = document.querySelector(".container");
+    const topViewContainer = document.getElementById("topViewContainer");
+
+    resultBox.classList.add("hidden");
+    carBox.classList.add("hidden");
+
+    resultBox.classList.remove("hidden");
+    resultBox.innerHTML = `<span class="spinner"></span> Calculating...`;
+    resultBox.classList.remove("error","success");
+    findBtn.classList.add("loading");
+
+    if(!selected.from || !selected.to){
+      setTimeout(() => {
+        resultBox.innerHTML = "❌ Select both From and To locations!";
+        resultBox.classList.add("error");
+        findBtn.classList.remove("loading");
+      }, 400);
+      return;
+    }
+
+    const dateVal = document.getElementById("date").value;
+    const timeVal = document.getElementById("time").value;
+    const prefVal = document.getElementById("pref").value;
+    const seatsVal = document.getElementById("seats").value;
+
+    if(!dateVal || !timeVal){
+      setTimeout(() => {
+        resultBox.innerHTML = "📅 Please choose both date and time.";
+        resultBox.classList.add("error");
+        findBtn.classList.remove("loading");
+      }, 400);
+      return;
+    }
+
+    try{
+      await new Promise(r => setTimeout(r, 800));
+      const data = await avgTemp();
+      const hour = parseInt(timeVal.split(":")[0],10);
+      const carDir = bearing(selected.from.lat,selected.from.lon,selected.to.lat,selected.to.lon);
+      const sunDir = sunAz(hour);
+      const side   = sunSide(carDir, sunDir);
+
+      if(hour < 6 || hour > 18){
+        resultBox.innerHTML = `🌙 Night ride<br>⏱ Duration: ${data.hrs}h ${data.mins}m<br>🌡 Avg temp: ${data.avg}°C<br>😂 Don't forget your blanket!`;
+        resultBox.classList.add("success");
+        carBox.classList.add("hidden");
+        topViewContainer.classList.remove("active");
+        container.classList.remove("results-active");
+      }else{
+        resultBox.innerHTML =
+          `⏱ Duration: ${data.hrs}h ${data.mins}m<br>` +
+          `🌡 Avg temp: ${data.avg}°C<br>` +
+          `☀ Sun is on your <b>${side.toLowerCase()}</b>.`;
+        resultBox.classList.add("success");
+
+        // best seats
+        const bestSeatIds = chooseBestSeats(side, prefVal === "avoid", seatsVal);
+        carBox.classList.remove("hidden");
+        container.classList.add("results-active");
+        topViewContainer.classList.add("active");
+
+        const layoutHtml = carView(seatsVal, bestSeatIds);
+        const bestSentence = (prefVal === "avoid"
+          ? "Best place to avoid sun: "
+          : "Best place to enjoy sun: ") +
+          bestSeatIds.map(humanSeatName).join(", ");
+
+        carBox.innerHTML = layoutHtml +
+          `<div class="best-info">${bestSentence}. Car heading <b>${getDirectionName(carDir)}</b>, sun at the <b>${side.toLowerCase()}</b> side.</div>`;
+
+        // update sun + car in SVG
+        const sunGroup = document.getElementById("sunGroup");
+        const sunRays  = document.getElementById("sunRays");
+        const carGroup = document.getElementById("carGroup");
+        const sunGlowStop = document.getElementById("sunGlowStop");
+        const sunGlow     = document.getElementById("sunGlow");
+        const directionText = document.getElementById("directionText");
+
+        // place sun based on side
+        let sunX = 450, sunY = 80;
+        if(side === "LEFT"){ sunX = 60;  sunY = 160; }
+        else if(side === "RIGHT"){ sunX = 440; sunY = 160; }
+        else if(side === "FRONT"){ sunX = 250; sunY = 40; }
+        else if(side === "BACK"){ sunX = 250; sunY = 430; }
+        sunGroup.setAttribute("transform", `translate(${sunX},${sunY})`);
+
+        // temperature‑based glow depth
+        const t = Math.min(data.avg / 40, 1);
+        sunGlowStop.setAttribute("stop-color", `hsl(45,100%,${60 - t * 20}%)`);
+        sunGlow.style.filter =
+          `drop-shadow(0 0 ${18 + t * 28}px rgba(${255 - t*60},${210 - t*60},0,${0.5 + t*0.4}))`;
+
+        // rays follow sun, car stays straight
+        sunRays.setAttribute("transform", `rotate(${sunDir})`);
+        carGroup.setAttribute("transform", `translate(250,250)`);
+
+
+        directionText.textContent =
+          `Car: ${getDirectionName(carDir)} | Sun: ${side} (${getDirectionName(sunDir)}) | 🌡 ${data.avg}°C`;
+      }
+    }catch(err){
+      resultBox.innerHTML = "❌ Error: " + err.message;
+      resultBox.classList.add("error");
+    }
+
+    findBtn.classList.remove("loading");
+  }
+
+  document.addEventListener("click", e => {
+    if(!e.target.closest(".input-wrapper")){
+      document.querySelectorAll(".suggestions").forEach(s => s.style.display = "none");
+    }
+  });
+</script>
+</body>
+</html>
